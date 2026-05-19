@@ -1,0 +1,21 @@
+jwt:
+  secret: ${JWT_SECRET}
+
+internal:
+  service-token: ${INTERNAL_SERVICE_TOKEN}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+    gateway:
+      enabled: true
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.sterlingpay: DEBUG
