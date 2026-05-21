@@ -21,8 +21,10 @@ public final class AppConstants {
     public static final String TRANSACTION_EXCHANGE = "transaction.exchange";
     public static final String WALLET_UPDATED_QUEUE = "wallet.updated.queue";
     public static final String TRANSACTION_COMPLETED_QUEUE = "transaction.completed.queue";
+    public static final String TRANSACTION_COMPENSATION_QUEUE = "transaction.compensation.queue";
     public static final String WALLET_UPDATED_ROUTING_KEY = "wallet.updated";
     public static final String TRANSACTION_COMPLETED_ROUTING_KEY = "transaction.completed";
+    public static final String TRANSACTION_COMPENSATION_ROUTING_KEY = "transaction.compensation";
 
     // Pagination
     public static final int DEFAULT_PAGE_SIZE = 10;
@@ -38,4 +40,5 @@ public final class AppConstants {
     public static final String STATUS_SUCCESS = "SUCCESS";
     public static final String STATUS_FAILED = "FAILED";
     public static final String STATUS_PENDING = "PENDING";
+    public static final String STATUS_COMPENSATING = "COMPENSATING";
 }

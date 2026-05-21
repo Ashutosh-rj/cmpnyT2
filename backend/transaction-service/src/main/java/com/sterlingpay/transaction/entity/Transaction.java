@@ -66,6 +66,6 @@ public class Transaction {
     }
 
     public enum TransactionStatus {
-        PENDING, SUCCESS, FAILED
+        PENDING, SUCCESS, FAILED, COMPENSATING
     }
 }

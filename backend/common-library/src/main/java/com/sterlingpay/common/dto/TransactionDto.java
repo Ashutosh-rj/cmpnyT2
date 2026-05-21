@@ -21,6 +21,7 @@ public class TransactionDto {
     private String currency;
     private String type;
     private String status;
+    private String failureReason;
     private String description;
     private LocalDateTime createdAt;
     private LocalDateTime completedAt;

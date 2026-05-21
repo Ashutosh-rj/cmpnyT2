@@ -1,14 +1,17 @@
 spring:
+  application:
+    name: user-service
+  config:
+    import: "${SPRING_CONFIG_IMPORT:optional:configserver:http://localhost:8888}"
   datasource:
-    # Use the fix here:
-    url: jdbc:mysql://mysql:3306/user_db?allowPublicKeyRetrieval=true&useSSL=false
-    username: ${USER_SERVICE_DB_USER}
-    password: ${USER_SERVICE_DB_PASSWORD}
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:3306/${MYSQL_DATABASE:user_db}?allowPublicKeyRetrieval=true&useSSL=false
+    username: ${USER_SERVICE_DB_USER:root}
+    password: ${USER_SERVICE_DB_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
@@ -21,6 +24,13 @@ eureka:
     register-with-eureka: true
   instance:
     prefer-ip-address: true
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: ${JWT_EXPIRATION_MS:900000}
+
+internal:
+  service-token: ${INTERNAL_SERVICE_TOKEN:}
 
 springdoc:
   api-docs:

@@ -1,6 +1,7 @@
 package com.sterlingpay.user.config;
 
 import com.sterlingpay.user.security.CustomUserDetailsService;
+import com.sterlingpay.user.security.InternalServiceAuthenticationFilter;
 import com.sterlingpay.user.security.JwtAuthFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -26,6 +27,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final InternalServiceAuthenticationFilter internalServiceAuthFilter;
     private final CustomUserDetailsService customUserDetailsService;
 
     @Bean
@@ -47,7 +49,8 @@ public class SecurityConfig {
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authenticationProvider(authenticationProvider())
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(internalServiceAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(jwtAuthFilter, InternalServiceAuthenticationFilter.class);
 
         return http.build();
     }

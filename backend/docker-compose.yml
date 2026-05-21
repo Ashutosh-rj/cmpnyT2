@@ -53,12 +53,13 @@ services:
     image: redis:7-alpine
     container_name: sterlingpay-redis
     restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     volumes:
       - redis-data:/data
     networks:
       - sterlingpay-network
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-a", "$${REDIS_PASSWORD}", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -126,6 +127,7 @@ services:
       EUREKA_HOST: discovery-server
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN is required}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost}
     ports:
       - "8080:8080"
     depends_on:
@@ -160,7 +162,6 @@ services:
       MYSQL_DATABASE: ${USER_SERVICE_DB_NAME:?USER_SERVICE_DB_NAME is required}
       MYSQL_USER: ${USER_SERVICE_DB_USER:?USER_SERVICE_DB_USER is required}
       MYSQL_PASSWORD: ${USER_SERVICE_DB_PASSWORD:?USER_SERVICE_DB_PASSWORD is required}
-      MYSQL_SSL_MODE: ${MYSQL_SSL_MODE:-REQUIRED}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-900000}
       SPRING_CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
@@ -194,8 +195,8 @@ services:
       MYSQL_DATABASE: ${WALLET_SERVICE_DB_NAME:?WALLET_SERVICE_DB_NAME is required}
       MYSQL_USER: ${WALLET_SERVICE_DB_USER:?WALLET_SERVICE_DB_USER is required}
       MYSQL_PASSWORD: ${WALLET_SERVICE_DB_PASSWORD:?WALLET_SERVICE_DB_PASSWORD is required}
-      MYSQL_SSL_MODE: ${MYSQL_SSL_MODE:-REQUIRED}
       REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_USER:?RABBITMQ_USER is required}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
@@ -235,7 +236,6 @@ services:
       MYSQL_DATABASE: ${TRANSACTION_SERVICE_DB_NAME:?TRANSACTION_SERVICE_DB_NAME is required}
       MYSQL_USER: ${TRANSACTION_SERVICE_DB_USER:?TRANSACTION_SERVICE_DB_USER is required}
       MYSQL_PASSWORD: ${TRANSACTION_SERVICE_DB_PASSWORD:?TRANSACTION_SERVICE_DB_PASSWORD is required}
-      MYSQL_SSL_MODE: ${MYSQL_SSL_MODE:-REQUIRED}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_USER:?RABBITMQ_USER is required}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}

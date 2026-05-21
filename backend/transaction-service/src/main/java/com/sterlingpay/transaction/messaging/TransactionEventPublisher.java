@@ -26,4 +26,17 @@ public class TransactionEventPublisher {
             log.error("Failed to publish TransactionCompletedEvent: {}", e.getMessage(), e);
         }
     }
+
+    public void publishCompensationEvent(com.sterlingpay.common.dto.CompensationEvent event) {
+        try {
+            rabbitTemplate.convertAndSend(
+                    AppConstants.TRANSACTION_EXCHANGE,
+                    AppConstants.TRANSACTION_COMPENSATION_ROUTING_KEY,
+                    event);
+            log.info("Published CompensationEvent: txnId={}, reason={}",
+                    event.getTransactionId(), event.getReason());
+        } catch (Exception e) {
+            log.error("Failed to publish CompensationEvent: {}", e.getMessage(), e);
+        }
+    }
 }

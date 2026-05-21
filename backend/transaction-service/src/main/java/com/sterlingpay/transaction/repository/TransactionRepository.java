@@ -20,4 +20,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     List<Transaction> findBySenderUserIdOrderByCreatedAtDesc(Long senderUserId);
     List<Transaction> findByReceiverUserIdOrderByCreatedAtDesc(Long receiverUserId);
+
+    List<Transaction> findByStatusAndCreatedAtBefore(Transaction.TransactionStatus status, java.time.LocalDateTime cutoff);
 }

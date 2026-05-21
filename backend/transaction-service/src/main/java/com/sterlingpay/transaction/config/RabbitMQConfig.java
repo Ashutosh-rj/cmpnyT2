@@ -48,6 +48,19 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Queue transactionCompensationQueue() {
+        return QueueBuilder.durable(AppConstants.TRANSACTION_COMPENSATION_QUEUE).build();
+    }
+
+    @Bean
+    public Binding transactionCompensationBinding(Queue transactionCompensationQueue,
+                                                TopicExchange transactionExchange) {
+        return BindingBuilder.bind(transactionCompensationQueue)
+                .to(transactionExchange)
+                .with(AppConstants.TRANSACTION_COMPENSATION_ROUTING_KEY);
+    }
+
+    @Bean
     public MessageConverter jsonMessageConverter() {
         return new Jackson2JsonMessageConverter();
     }

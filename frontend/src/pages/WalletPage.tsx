@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 import { useState, useEffect, useCallback, useRef, Component } from 'react';
 import type { ReactNode } from 'react';
 import {

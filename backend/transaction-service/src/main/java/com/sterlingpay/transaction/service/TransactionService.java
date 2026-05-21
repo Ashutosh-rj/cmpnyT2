@@ -9,6 +9,7 @@ import com.sterlingpay.common.dto.WalletDto;
 import com.sterlingpay.common.dto.WalletOperationRequest;
 import com.sterlingpay.common.exception.ResourceNotFoundException;
 import com.sterlingpay.common.exception.SterlingPayException;
+import com.sterlingpay.common.dto.CompensationEvent;
 import com.sterlingpay.transaction.dto.PaymentRequest;
 import com.sterlingpay.transaction.dto.TransferRequest;
 import com.sterlingpay.transaction.entity.Transaction;
@@ -16,7 +17,6 @@ import com.sterlingpay.transaction.feign.WalletServiceClient;
 import com.sterlingpay.transaction.messaging.TransactionEventPublisher;
 import com.sterlingpay.transaction.repository.TransactionRepository;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
-import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -41,7 +41,6 @@ public class TransactionService {
 
     @Transactional
     @CircuitBreaker(name = "wallet-service", fallbackMethod = "transferFallback")
-    @Retry(name = "wallet-service")
     public TransactionDto transfer(Long senderUserId, TransferRequest request) {
         log.info("Processing transfer: sender={}, receiver={}, amount={}",
                 senderUserId, request.getReceiverUserId(), request.getAmount());
@@ -82,7 +81,6 @@ public class TransactionService {
                         ErrorCodes.TRANSACTION_FAILED, 400);
             }
 
-            // Credit to receiver
             WalletOperationRequest creditRequest = WalletOperationRequest.builder()
                     .userId(request.getReceiverUserId())
                     .amount(request.getAmount())
@@ -92,18 +90,16 @@ public class TransactionService {
 
             ApiResponse<WalletDto> creditResponse = walletServiceClient.addMoney(creditRequest);
             if (!creditResponse.isSuccess()) {
-                // Rollback: re-credit the sender
-                WalletOperationRequest rollbackRequest = WalletOperationRequest.builder()
-                        .userId(senderUserId)
-                        .amount(request.getAmount())
-                        .description("Rollback for failed transfer: " + txnId)
-                        .transactionId(txnId + "-ROLLBACK")
-                        .build();
-                walletServiceClient.addMoney(rollbackRequest);
-
-                transaction.setStatus(Transaction.TransactionStatus.FAILED);
+                // Async Saga Rollback
+                transaction.setStatus(Transaction.TransactionStatus.COMPENSATING);
                 transaction.setFailureReason("Failed to credit receiver: " + creditResponse.getMessage());
                 transactionRepository.save(transaction);
+                
+                publishCompensationEvent(transaction, "Transfer failed: " + creditResponse.getMessage());
+
+                transaction.setStatus(Transaction.TransactionStatus.FAILED);
+                transactionRepository.save(transaction);
+                
                 throw new SterlingPayException("Transfer failed: " + creditResponse.getMessage(),
                         ErrorCodes.TRANSACTION_FAILED, 400);
             }
@@ -137,7 +133,6 @@ public class TransactionService {
 
     @Transactional
     @CircuitBreaker(name = "wallet-service", fallbackMethod = "paymentFallback")
-    @Retry(name = "wallet-service")
     public TransactionDto payment(Long senderUserId, PaymentRequest request) {
         log.info("Processing payment: payer={}, merchant={}, amount={}",
                 senderUserId, request.getMerchantUserId(), request.getAmount());
@@ -182,22 +177,22 @@ public class TransactionService {
             WalletOperationRequest creditRequest = WalletOperationRequest.builder()
                     .userId(request.getMerchantUserId())
                     .amount(request.getAmount())
-                    .description("Payment received: " + request.getDescription())
+                    .description("Payment from user: " + senderUserId)
                     .transactionId(txnId)
                     .build();
 
             ApiResponse<WalletDto> creditResponse = walletServiceClient.addMoney(creditRequest);
             if (!creditResponse.isSuccess()) {
-                // Rollback sender
-                walletServiceClient.addMoney(WalletOperationRequest.builder()
-                        .userId(senderUserId)
-                        .amount(request.getAmount())
-                        .description("Rollback payment: " + txnId)
-                        .transactionId(txnId + "-ROLLBACK")
-                        .build());
-                transaction.setStatus(Transaction.TransactionStatus.FAILED);
+                // Async Saga Rollback
+                transaction.setStatus(Transaction.TransactionStatus.COMPENSATING);
                 transaction.setFailureReason("Merchant credit failed: " + creditResponse.getMessage());
                 transactionRepository.save(transaction);
+                
+                publishCompensationEvent(transaction, "Payment failed: " + creditResponse.getMessage());
+
+                transaction.setStatus(Transaction.TransactionStatus.FAILED);
+                transactionRepository.save(transaction);
+                
                 throw new SterlingPayException("Payment failed", ErrorCodes.TRANSACTION_FAILED, 400);
             }
 
@@ -257,6 +252,16 @@ public class TransactionService {
                 .completedAt(transaction.getCompletedAt())
                 .build();
         eventPublisher.publishTransactionCompletedEvent(event);
+    }
+
+    private void publishCompensationEvent(Transaction transaction, String reason) {
+        CompensationEvent event = CompensationEvent.builder()
+                .transactionId(transaction.getTransactionId())
+                .originalSenderUserId(transaction.getSenderUserId())
+                .amount(transaction.getAmount())
+                .reason(reason)
+                .build();
+        eventPublisher.publishCompensationEvent(event);
     }
 
     private TransactionDto mapToDto(Transaction t) {

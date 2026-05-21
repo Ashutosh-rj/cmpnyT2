@@ -1,37 +1,3 @@
-#server:
-#  port: 8083
-#
-#spring:
-#  application:
-#    name: transaction-service
-#  config:
-#    import: "${SPRING_CONFIG_IMPORT:optional:configserver:http://localhost:8888}"
-#
-#eureka:
-#  client:
-#    service-url:
-#      defaultZone: http://${EUREKA_USER:eureka}:${EUREKA_PASSWORD:eureka-secret}@${EUREKA_HOST:localhost}:8761/eureka/
-#    fetch-registry: true
-#    register-with-eureka: true
-#  instance:
-#    prefer-ip-address: true
-#
-#feign:
-#  client:
-#    config:
-#      default:
-#        connect-timeout: 5000
-#        read-timeout: 10000
-#  circuitbreaker:
-#    enabled: true
-#
-#springdoc:
-#  api-docs:
-#    path: /v3/api-docs
-#  swagger-ui:
-#    path: /swagger-ui.html
-
-
 server:
   port: 8083
 
@@ -43,18 +9,24 @@ spring:
     import: "${SPRING_CONFIG_IMPORT:optional:configserver:http://localhost:8888}"
 
   datasource:
-    url: jdbc:mysql://mysql:3306/transaction_db?allowPublicKeyRetrieval=true&useSSL=false
-    username: ${TRANSACTION_SERVICE_DB_USER}
-    password: ${TRANSACTION_SERVICE_DB_PASSWORD}
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:3306/${MYSQL_DATABASE:transaction_db}?allowPublicKeyRetrieval=true&useSSL=false
+    username: ${TRANSACTION_SERVICE_DB_USER:root}
+    password: ${TRANSACTION_SERVICE_DB_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
 
 eureka:
   client:
@@ -62,7 +34,6 @@ eureka:
       defaultZone: http://${EUREKA_USER:eureka}:${EUREKA_PASSWORD:eureka-secret}@${EUREKA_HOST:localhost}:8761/eureka/
     fetch-registry: true
     register-with-eureka: true
-
   instance:
     prefer-ip-address: true
 
@@ -72,13 +43,14 @@ feign:
       default:
         connect-timeout: 5000
         read-timeout: 10000
-
   circuitbreaker:
     enabled: true
+
+internal:
+  service-token: ${INTERNAL_SERVICE_TOKEN:}
 
 springdoc:
   api-docs:
     path: /v3/api-docs
-
   swagger-ui:
     path: /swagger-ui.html
